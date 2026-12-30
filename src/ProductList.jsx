@@ -1,9 +1,14 @@
-import React, { useState, useEffect } from 'react';
-import './ProductList.css'
+import { useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { addItem } from './CartSlice';
 import CartItem from './CartItem';
+import './ProductList.css';
+
 function ProductList({ onHomeClick }) {
     const [showCart, setShowCart] = useState(false);
-    const [showPlants, setShowPlants] = useState(false); // State to control the visibility of the About Us page
+    const cartItems = useSelector(state => state.cart.items);
+    const dispatch = useDispatch();
+
 
     const plantsArray = [
         {
@@ -212,73 +217,66 @@ function ProductList({ onHomeClick }) {
             ]
         }
     ];
-    const styleObj = {
-        backgroundColor: '#4CAF50',
-        color: '#fff!important',
-        padding: '15px',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignIems: 'center',
-        fontSize: '20px',
-    }
-    const styleObjUl = {
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        width: '1100px',
-    }
-    const styleA = {
-        color: 'white',
-        fontSize: '30px',
-        textDecoration: 'none',
-    }
 
-    const handleHomeClick = (e) => {
-        e.preventDefault();
+    const totalQuantity = cartItems.reduce((total, item) => total + item.quantity, 0);
+    const handleAddToCart = (plant) => {
+        if (!cartItems.some(item => item.name === plant.name)) {
+            dispatch(addItem(plant));
+        }
+    };
+    const handleHomeClick = () => {
+        setShowCart(false);
         onHomeClick();
     };
+    const handlePlantsClick = () => setShowCart(false);
+    const handleCartClick = () => setShowCart(true);
 
-    const handleCartClick = (e) => {
-        e.preventDefault();
-        setShowCart(true); // Set showCart to true when cart icon is clicked
-    };
-    const handlePlantsClick = (e) => {
-        e.preventDefault();
-        setShowPlants(true); // Set showAboutUs to true when "About Us" link is clicked
-        setShowCart(false); // Hide the cart when navigating to About Us
-    };
-
-    const handleContinueShopping = (e) => {
-        e.preventDefault();
-        setShowCart(false);
-    };
     return (
-        <div>
-            <div className="navbar" style={styleObj}>
-                <div className="tag">
-                    <div className="luxury">
-                        <img src="https://cdn.pixabay.com/photo/2020/08/05/13/12/eco-5465432_1280.png" alt="" />
-                        <a href="/" onClick={(e) => handleHomeClick(e)}>
-                            <div>
-                                <h3 style={{ color: 'white' }}>Paradise Nursery</h3>
-                                <i style={{ color: 'white' }}>Where Green Meets Serenity</i>
-                            </div>
-                        </a>
-                    </div>
-
+        <div className="shop-page">
+            <nav className="navbar" aria-label="Shop navigation">
+                <button className="shop-brand" onClick={handleHomeClick}>
+                    Paradise Nursery <small>Where Green Meets Serenity</small>
+                </button>
+                <div className="shop-links">
+                    <button onClick={handleHomeClick}>Home</button>
+                    <button onClick={handlePlantsClick} aria-current={!showCart ? 'page' : undefined}>Plants</button>
+                    <button onClick={handleCartClick} aria-current={showCart ? 'page' : undefined} aria-label={'Cart, ' + totalQuantity + ' items'}>
+                        <svg className="cart-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8">
+                            <path d="M2 3h3l3 12h12l2-10H6" />
+                            <circle cx="9" cy="20" r="1.5" />
+                            <circle cx="19" cy="20" r="1.5" />
+                        </svg>
+                        Cart <span className="cart_quantity_count" aria-live="polite">{totalQuantity}</span>
+                    </button>
                 </div>
-                <div style={styleObjUl}>
-                    <div> <a href="#" onClick={(e) => handlePlantsClick(e)} style={styleA}>Plants</a></div>
-                    <div> <a href="#" onClick={(e) => handleCartClick(e)} style={styleA}><h1 className='cart'><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" id="IconChangeColor" height="68" width="68"><rect width="156" height="156" fill="none"></rect><circle cx="80" cy="216" r="12"></circle><circle cx="184" cy="216" r="12"></circle><path d="M42.3,72H221.7l-26.4,92.4A15.9,15.9,0,0,1,179.9,176H84.1a15.9,15.9,0,0,1-15.4-11.6L32.5,37.8A8,8,0,0,0,24.8,32H8" fill="none" stroke="#faf9f9" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" id="mainIconPathAttribute"></path></svg></h1></a></div>
-                </div>
-            </div>
+            </nav>
             {!showCart ? (
-                <div className="product-grid">
-
-
-                </div>
+                <main className="product-grid">
+                    <h1>Explore our plants</h1>
+                    {plantsArray.map(category => (
+                        <section className="plant-category" key={category.category}>
+                            <h2>{category.category}</h2>
+                            <div className="product-list">
+                                {category.plants.map(plant => {
+                                    const addedToCart = cartItems.some(item => item.name === plant.name);
+                                    return (
+                                        <article className="product-card" key={plant.name}>
+                                            <img className="product-image" src={plant.image} alt={plant.name} loading="lazy" />
+                                            <h3 className="product-title">{plant.name}</h3>
+                                            <p className="product-description">{plant.description}</p>
+                                            <p className="product-price">{plant.cost}</p>
+                                            <button className="product-button" onClick={() => handleAddToCart(plant)} disabled={addedToCart}>
+                                                {addedToCart ? 'Added to Cart' : 'Add to Cart'}
+                                            </button>
+                                        </article>
+                                    );
+                                })}
+                            </div>
+                        </section>
+                    ))}
+                </main>
             ) : (
-                <CartItem onContinueShopping={handleContinueShopping} />
+                <CartItem onContinueShopping={handlePlantsClick} />
             )}
         </div>
     );
